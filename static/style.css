@@ -1,0 +1,396 @@
+:root {
+    --bg-color: #0f172a;
+    --text-color: #f8fafc;
+    --glass-bg: rgba(255, 255, 255, 0.08);
+    --glass-border: rgba(255, 255, 255, 0.15);
+    --accent: #FF9A9E;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Outfit', sans-serif;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    overflow: hidden;
+    /* We manage scroll manually or via snapping */
+    height: 100vh;
+    height: 100dvh;
+    /* dynamic vh for mobile browsers */
+    width: 100vw;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overscroll-behavior-y: contain;
+    /* Prevent pull to refresh */
+    position: relative;
+    touch-action: pan-y;
+    /* Only allow vertical touch panning */
+}
+
+/* -------------------------------------
+   UI Overlay 
+   ------------------------------------- */
+.ui-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    /* Let touches pass through to the reels */
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 5vh 20px;
+}
+
+.header {
+    text-align: left;
+    pointer-events: auto;
+    animation: fadeInDown 0.8s ease-out;
+}
+
+.header h1 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    background: -webkit-linear-gradient(45deg, #FF9A9E, #FECFEF);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 4px 20px rgba(255, 154, 158, 0.3);
+}
+
+.header p {
+    font-size: 0.8rem;
+    color: rgba(248, 250, 252, 0.7);
+    margin-top: 0.2rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+/* Stats Panel */
+.stats-panel {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    padding: 8px 12px;
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    pointer-events: auto;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+}
+
+.stat-box {
+    text-align: center;
+    margin: 2px 0;
+}
+
+.stat-value {
+    font-size: 1.3rem;
+    font-weight: 800;
+    line-height: 1;
+    transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.stat-value.pop {
+    transform: scale(1.3);
+    color: var(--accent);
+}
+
+.stat-value.highlight {
+    color: var(--accent);
+}
+
+.stat-label {
+    font-size: 0.55rem;
+    letter-spacing: 1px;
+    color: rgba(255, 255, 255, 0.6);
+    margin-top: 2px;
+}
+
+.stat-divider {
+    width: 100%;
+    height: 1px;
+    background: var(--glass-border);
+    margin: 6px 0;
+}
+
+/* Controls */
+.controls-panel {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    pointer-events: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+}
+
+.nav-controls {
+    display: flex;
+    gap: 15px;
+}
+
+.icon-btn {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    color: var(--text-color);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+}
+
+.icon-btn:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+.icon-btn:active {
+    transform: scale(0.9);
+}
+
+.icon-btn.active {
+    color: var(--accent);
+    border-color: rgba(255, 154, 158, 0.5);
+}
+
+/* Progress Bar at bottom */
+.progress-container {
+    position: fixed;
+    bottom: 0px;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.1);
+    pointer-events: none;
+    z-index: 100;
+}
+
+.progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #FF9A9E 0%, #FECFEF 100%);
+    transition: width 0.3s ease-out;
+    box-shadow: 0 0 10px #FF9A9E;
+}
+
+
+/* -------------------------------------
+   Reels Snap Container
+   ------------------------------------- */
+
+.reels-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100dvh;
+    overflow-y: scroll;
+    scroll-snap-type: y mandatory;
+    scroll-behavior: smooth;
+    /* Hide scrollbar */
+    -ms-overflow-style: none;
+    /* IE and Edge */
+    scrollbar-width: none;
+    /* Firefox */
+}
+
+.reels-container::-webkit-scrollbar {
+    display: none;
+    /* Chrome, Safari and Opera */
+}
+
+.reel {
+    width: 100vw;
+    height: 100dvh;
+    scroll-snap-align: start;
+    /* snap exactly to reel */
+    scroll-snap-stop: always;
+    /* force stop on each reel, prevent skipping */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+    background-size: cover;
+    background-position: center;
+    background-color: var(--bg-color);
+}
+
+/* Dark overlay for readability */
+.reel::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.4) 0%, rgba(0, 0, 0, 0.1) 40%, rgba(0, 0, 0, 0.6) 100%);
+    z-index: 1;
+}
+
+.reel-content {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    width: 80%;
+    max-width: 600px;
+}
+
+.chant-text {
+    font-family: 'Tiro Devanagari Hindi', 'Outfit', serif;
+    font-size: 4rem;
+    font-weight: 500;
+    color: white;
+    text-shadow: 0 5px 25px rgba(0, 0, 0, 0.6);
+    line-height: 1.2;
+    background: -webkit-linear-gradient(45deg, #fff, #f0f0f0);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    opacity: 0;
+    transform: translateY(20px) scale(0.9);
+    transition: all 0.6s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+/* Animations for active reel */
+.reel.active .chant-text {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+.reel.active .chant-bg {
+    transform: scale(1.05);
+    /* Slight zoom on background when active */
+}
+
+.chant-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+    transition: transform 10s linear;
+}
+
+/* Initial Swipe Prompt */
+.swipe-prompt {
+    position: absolute;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    opacity: 0.5;
+    animation: fadeAndSlide 2s infinite;
+    z-index: 101;
+}
+
+.swipe-prompt.hidden {
+    display: none;
+}
+
+.swipe-icon {
+    width: 30px;
+    height: 40px;
+    border: 2px solid white;
+    border-radius: 20px;
+    position: relative;
+}
+
+.swipe-icon::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px;
+    height: 10px;
+    background: white;
+    border-radius: 2px;
+}
+
+@keyframes fadeAndSlide {
+    0% {
+        transform: translate(-50%, 10px);
+        opacity: 0;
+    }
+
+    50% {
+        transform: translate(-50%, -5px);
+        opacity: 0.8;
+    }
+
+    100% {
+        transform: translate(-50%, -20px);
+        opacity: 0;
+    }
+}
+
+@keyframes fadeInDown {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Divine Flash effect for Mala completion */
+.divine-flash {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100dvh;
+    background-color: rgba(255, 255, 255, 0.9);
+    z-index: 999;
+    pointer-events: none;
+    animation: divineGlow 3.5s ease-in-out forwards;
+    box-shadow: inset 0 0 100px #FF9A9E, inset 0 0 200px #ffd700;
+}
+
+@keyframes divineGlow {
+    0% {
+        opacity: 0;
+    }
+
+    20% {
+        opacity: 1;
+    }
+
+    40% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+    }
+}
